@@ -57,6 +57,22 @@ export function criarStore(storage) {
     return Array.isArray(lista) ? lista : [];
   }
 
+  // Grava as fontes padrão só na primeira vez que o app abre neste aparelho.
+  // Depois disso a lista é da usuária: se ela apagar tudo, continua vazia.
+  function semear(padrao) {
+    if (storage.getItem(P + 'fontes') !== null) return false;
+    return gravar('fontes', padrao.map((f) => ({ id: novoId(), titulo: f.titulo, siteUrl: f.siteUrl, feedUrl: f.feedUrl })));
+  }
+
+  function tema() {
+    const t = ler('tema', '');
+    return typeof t === 'string' ? t : '';
+  }
+
+  function salvarTema(t) {
+    gravar('tema', t);
+  }
+
   function adicionarFonte({ titulo, siteUrl, feedUrl }) {
     const lista = fontes();
     if (lista.some((f) => f.feedUrl === feedUrl || (siteUrl && f.siteUrl === siteUrl))) return null;
@@ -117,5 +133,5 @@ export function criarStore(storage) {
     return adicionadas;
   }
 
-  return { fontes, adicionarFonte, removerFonte, cache, salvarCache, secao, salvarSecao, exportar, importar };
+  return { semear, tema, salvarTema, fontes, adicionarFonte, removerFonte, cache, salvarCache, secao, salvarSecao, exportar, importar };
 }

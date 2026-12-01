@@ -1,11 +1,16 @@
 import { criarStore } from './store.js';
+import { FONTES_PADRAO } from './fontes-padrao.js';
 import { criarTelaNoticias } from './tela-noticias.js';
 import { criarTelaLeituras } from './tela-leituras.js';
 import { criarTelaFontes } from './tela-fontes.js';
 
 const TITULOS = { noticias: 'Notícias', leituras: 'Leituras', fontes: 'Fontes' };
 
+// Cor da barra do navegador/sistema em cada tema (igual ao --fundo do CSS).
+const TEMAS = { claro: '#f6f7f9', escuro: '#17181c', github: '#0a0c10' };
+
 const store = criarStore(localStorage);
+store.semear(FONTES_PADRAO);
 const caixaAviso = document.getElementById('aviso');
 const textoAviso = document.getElementById('aviso-texto');
 const acaoAviso = document.getElementById('aviso-acao');
@@ -60,6 +65,25 @@ const telas = {
 
 for (const b of botoesAba) b.addEventListener('click', () => irPara(b.dataset.aba));
 botaoAtualizar.addEventListener('click', () => telas[abaAtual].atualizar());
+
+const seletorTema = document.getElementById('tema');
+
+function aplicarTema(tema) {
+  document.documentElement.dataset.tema = tema;
+  document.querySelector('meta[name="theme-color"]').content = TEMAS[tema];
+  seletorTema.value = tema;
+}
+
+// Sem escolha salva, segue o claro/escuro do sistema.
+const temaSalvo = store.tema();
+aplicarTema(
+  Object.hasOwn(TEMAS, temaSalvo) ? temaSalvo : matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro'
+);
+seletorTema.addEventListener('change', () => {
+  if (!Object.hasOwn(TEMAS, seletorTema.value)) return;
+  store.salvarTema(seletorTema.value);
+  aplicarTema(seletorTema.value);
+});
 
 irPara('noticias');
 

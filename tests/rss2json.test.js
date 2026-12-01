@@ -54,6 +54,18 @@ test('normalizar usa miniatura, link como id e conteúdo quando a descrição é
   assert.equal(item.trecho, 'O conteúdo entra quando a descrição é curta demais.');
 });
 
+test('normalizar: post do Reddit usa o texto do post e nunca o link "Comments"', () => {
+  const reddit = (content) => ({
+    status: 'ok',
+    feed: { title: 'Sub', link: 'https://www.reddit.com/r/brasil' },
+    items: [{ title: 'Post', link: 'https://www.reddit.com/r/brasil/comments/1/post/', pubDate: '', thumbnail: '', description: '<a href="https://www.reddit.com/r/brasil/comments/1/post/">Comments</a>', content }],
+  });
+  const comTexto = normalizar(reddit('<!-- SC_OFF --><div class="md"><p>Nunca julgue pela imagem.</p></div><!-- SC_ON -->'), 'u');
+  assert.equal(comTexto.itens[0].trecho, 'Nunca julgue pela imagem.');
+  assert.equal(normalizar(reddit(''), 'u').itens[0].trecho, '');
+  assert.equal(normalizar(reddit('<a href="https://www.reddit.com/r/brasil/comments/1/post/">Comments</a>'), 'u').itens[0].trecho, '');
+});
+
 test('normalizar cai na primeira imagem do conteúdo', () => {
   const r = structuredClone(RESPOSTA);
   r.items[0].enclosure = {};

@@ -1,8 +1,8 @@
 import { VALIDADE_MS } from './config.js';
 import { chaveFeed } from './store.js';
 import { buscarFeed } from './rss2json.js';
-import { tempoRelativo } from './tempo.js';
-import { el, linkExterno, chips, vazio } from './dom.js';
+import { el, chips, vazio } from './dom.js';
+import { cartao } from './cartao.js';
 
 export function criarTelaLeituras({ store, aviso, limparAviso, irPara }) {
   const nav = document.getElementById('filtro');
@@ -20,19 +20,6 @@ export function criarTelaLeituras({ store, aviso, limparAviso, irPara }) {
       if (c) for (const i of c.itens) todos.push({ ...i, fonte: f.titulo });
     }
     return todos.sort((a, b) => (b.data || '').localeCompare(a.data || ''));
-  }
-
-  function cartao(i) {
-    const meta = [i.fonte, tempoRelativo(i.data)].filter(Boolean).join(' · ');
-    return el('li', { class: 'item' },
-      linkExterno(i.link, { class: 'item-link cartao' },
-        el('span', { class: 'cartao-texto' },
-          el('span', { class: 'item-titulo', text: i.titulo }),
-          meta ? el('span', { class: 'item-meta', text: meta }) : null,
-          i.trecho ? el('span', { class: 'item-trecho', text: i.trecho }) : null),
-        i.imagem
-          ? el('img', { class: 'cartao-img', src: i.imagem, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer', onerror: (ev) => ev.target.remove() })
-          : null));
   }
 
   function desenhar() {
@@ -70,7 +57,11 @@ export function criarTelaLeituras({ store, aviso, limparAviso, irPara }) {
     buscando = Promise.all(
       alvo.map(async (f) => {
         try {
-          const feed = await buscarFeed(f.feedUrl);
+          // O serviço de feeds às vezes falha na primeira vez em que busca um feed: tenta de novo uma vez.
+          const feed = await buscarFeed(f.feedUrl).catch(async () => {
+            await new Promise((ok) => setTimeout(ok, 1500));
+            return buscarFeed(f.feedUrl);
+          });
           store.salvarCache(chaveFeed(f.feedUrl), feed.itens);
         } catch {
           falhas.push(f.titulo);

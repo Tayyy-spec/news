@@ -40,6 +40,11 @@ test('primeiraImagem recusa esquema que não é http', () => {
   assert.equal(primeiraImagem('<p>sem imagem</p>'), '');
 });
 
+test('primeiraImagem pula logotipo em svg e pega a imagem seguinte', () => {
+  assert.equal(primeiraImagem('<img src="https://a.com/logo.svg"><img src="https://a.com/foto.jpg">'), 'https://a.com/foto.jpg');
+  assert.equal(primeiraImagem('<img src="https://a.com/logo.svg?v=2">'), '');
+});
+
 test('urlSegura só aceita http e https', () => {
   assert.equal(urlSegura(' https://a.com/x '), 'https://a.com/x');
   assert.equal(urlSegura('http://a.com'), 'http://a.com');

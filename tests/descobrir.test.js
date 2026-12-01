@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { candidatos, descobrirFeed } from '../js/descobrir.js';
+import { candidatos, descobrirFeed, subreddit } from '../js/descobrir.js';
 
 test('candidatos: o endereço e depois os caminhos comuns na raiz', () => {
   assert.deepEqual(candidatos('meublog.substack.com/p/um-texto'), [
@@ -26,6 +26,29 @@ test('candidatos recusa endereço inválido', () => {
   assert.deepEqual(candidatos('ftp://blog.com'), []);
   assert.deepEqual(candidatos('só palavras'), []);
   assert.deepEqual(candidatos('localhost'), []);
+});
+
+test('subreddit: aceita r/nome e endereços do Reddit', () => {
+  assert.equal(subreddit('r/brasil'), 'brasil');
+  assert.equal(subreddit(' /r/brasil/ '), 'brasil');
+  assert.equal(subreddit('https://www.reddit.com/r/Livros/'), 'Livros');
+  assert.equal(subreddit('old.reddit.com/r/brasil/top/?t=day'), 'brasil');
+  assert.equal(subreddit('reddit.com'), '');
+  assert.equal(subreddit('https://blog.com/r/brasil'), '');
+  assert.equal(subreddit('brasil'), '');
+});
+
+test('candidatos de subreddit: só o feed do Reddit', () => {
+  assert.deepEqual(candidatos('r/brasil'), ['https://www.reddit.com/r/brasil/.rss']);
+  assert.deepEqual(candidatos('https://www.reddit.com/r/Livros/'), ['https://www.reddit.com/r/Livros/.rss']);
+});
+
+test('descobrirFeed de subreddit usa r/nome como título', async () => {
+  const buscar = async () => ({ titulo: 'Brasil é terra indígena', siteUrl: 'https://www.reddit.com/r/brasil', itens: [] });
+  const f = await descobrirFeed('r/brasil', buscar);
+  assert.equal(f.titulo, 'r/brasil');
+  assert.equal(f.feedUrl, 'https://www.reddit.com/r/brasil/.rss');
+  await assert.rejects(descobrirFeed('r/naoexiste', async () => { throw new Error('x'); }), /Não achei o subreddit r\/naoexiste/);
 });
 
 test('descobrirFeed devolve o primeiro candidato que responde', async () => {

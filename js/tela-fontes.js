@@ -19,7 +19,7 @@ export function criarTelaFontes({ store }) {
   function desenhar() {
     const fontes = store.fontes();
     if (!fontes.length) {
-      lista.replaceChildren(el('li', { class: 'vazio' }, el('p', { text: 'Nenhuma fonte ainda. Cole acima o endereço de um Substack ou site.' })));
+      lista.replaceChildren(el('li', { class: 'vazio' }, el('p', { text: 'Nenhuma fonte ainda. Cole acima o endereço de um Substack, site ou subreddit.' })));
       return;
     }
     lista.replaceChildren(

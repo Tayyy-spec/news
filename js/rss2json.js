@@ -10,7 +10,9 @@ function dataIso(s) {
 function trechoDe(item) {
   const descricao = semHtml(item.description);
   if (descricao.length >= 20) return cortar(descricao);
-  return cortar(semHtml(item.content) || descricao);
+  const texto = semHtml(item.content) || descricao;
+  // Em post do Reddit sem texto sobra só o link "Comments": não serve de trecho.
+  return /^comments$/i.test(texto) ? '' : cortar(texto);
 }
 
 function imagemDe(item) {

@@ -31,7 +31,13 @@ export function urlSegura(u) {
   return /^https?:\/\//i.test(s) ? s : '';
 }
 
+// Primeira <img> com endereço http(s). Pula .svg, que em feeds costuma ser logotipo.
 export function primeiraImagem(html) {
-  const m = /<img\b[^>]*?\bsrc\s*=\s*["']([^"']+)["']/i.exec(String(html || ''));
-  return m ? urlSegura(decodificar(m[1])) : '';
+  const re = /<img\b[^>]*?\bsrc\s*=\s*["']([^"']+)["']/gi;
+  let m;
+  while ((m = re.exec(String(html || '')))) {
+    const url = urlSegura(decodificar(m[1]));
+    if (url && !/\.svg(\?|#|$)/i.test(url)) return url;
+  }
+  return '';
 }

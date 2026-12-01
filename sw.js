@@ -3,7 +3,7 @@
    As manchetes e os textos não passam por aqui: ficam salvos pelo próprio app. */
 var CACHE = 'noticias-arquivos-v1';
 var FILES = ['./', 'index.html', 'css/style.css', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png',
-  'js/app.js', 'js/config.js', 'js/texto.js', 'js/tempo.js', 'js/secoes.js', 'js/rss2json.js', 'js/descobrir.js',
+  'js/app.js', 'js/config.js', 'js/texto.js', 'js/tempo.js', 'js/secoes.js', 'js/fontes-padrao.js', 'js/cartao.js', 'js/rss2json.js', 'js/descobrir.js',
   'js/store.js', 'js/dom.js', 'js/tela-noticias.js', 'js/tela-leituras.js', 'js/tela-fontes.js'];
 
 self.addEventListener('install', function (ev) {

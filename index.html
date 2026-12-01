@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0d1117">
+<meta name="theme-color" content="#f6f7f9">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Notícias">
@@ -13,12 +13,27 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <title>Notícias</title>
+<script>
+// Aplica o tema antes de desenhar a página, para não piscar na cor errada.
+try {
+  var t = JSON.parse(localStorage.getItem('noticias.tema'));
+  if (['claro', 'escuro', 'github'].indexOf(t) < 0) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro';
+  document.documentElement.dataset.tema = t;
+} catch (e) {}
+</script>
 <link rel="stylesheet" href="css/style.css?v=1">
 </head>
 <body>
 <header class="topo">
   <h1 id="titulo">Notícias</h1>
-  <button class="btn" id="atualizar" type="button">Atualizar</button>
+  <div class="topo-acoes">
+    <select class="btn" id="tema" aria-label="Tema de cores">
+      <option value="claro">Claro</option>
+      <option value="escuro">Escuro</option>
+      <option value="github">GitHub</option>
+    </select>
+    <button class="btn" id="atualizar" type="button">Atualizar</button>
+  </div>
 </header>
 
 <div id="aviso" class="aviso" role="status" hidden>
@@ -39,9 +54,9 @@
 
   <section id="tela-fontes" hidden>
     <form id="form-fonte" class="form-fonte">
-      <label for="campo-fonte">Endereço do Substack ou site</label>
+      <label for="campo-fonte">Endereço do Substack, site ou subreddit</label>
       <div class="linha">
-        <input id="campo-fonte" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="exemplo.substack.com" required>
+        <input id="campo-fonte" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="exemplo.substack.com ou r/brasil" required>
         <button class="btn primario" id="botao-fonte" type="submit">Adicionar</button>
       </div>
       <p id="msg-fonte" class="msg" role="status"></p>

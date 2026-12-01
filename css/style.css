@@ -1,5 +1,6 @@
+/* Tema claro (padrão). Os outros trocam só as variáveis. */
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --fundo: #f6f7f9;
   --cartao: #ffffff;
   --texto: #1b1f24;
@@ -12,19 +13,33 @@
   --erro: #b42318;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --fundo: #0d1117;
-    --cartao: #161b22;
-    --texto: #e6edf3;
-    --suave: #9198a1;
-    --borda: #30363d;
-    --destaque: #58a6ff;
-    --sobre-destaque: #0d1117;
-    --aviso: #3a2f0b;
-    --aviso-texto: #f2cc60;
-    --erro: #ff7b72;
-  }
+[data-tema="escuro"] {
+  color-scheme: dark;
+  --fundo: #17181c;
+  --cartao: #212329;
+  --texto: #ececf1;
+  --suave: #a6aab4;
+  --borda: #363941;
+  --destaque: #8ab4f8;
+  --sobre-destaque: #10131a;
+  --aviso: #3a2f0b;
+  --aviso-texto: #f2cc60;
+  --erro: #ff8a80;
+}
+
+/* Cores do GitHub escuro de alto contraste. */
+[data-tema="github"] {
+  color-scheme: dark;
+  --fundo: #0a0c10;
+  --cartao: #010409;
+  --texto: #f0f3f6;
+  --suave: #d9dee3;
+  --borda: #7a828e;
+  --destaque: #71b7ff;
+  --sobre-destaque: #0a0c10;
+  --aviso: #f0b72f;
+  --aviso-texto: #0a0c10;
+  --erro: #ff9492;
 }
 
 * { box-sizing: border-box; }
@@ -52,6 +67,8 @@ body {
   border-bottom: 1px solid var(--borda);
 }
 .topo h1 { margin: 0; font-size: 1.25rem; }
+.topo-acoes { display: flex; gap: 8px; }
+.topo-acoes select { padding-left: 10px; padding-right: 6px; }
 
 main, .aviso { max-width: 720px; margin: 0 auto; }
 main { padding: 0 12px; }

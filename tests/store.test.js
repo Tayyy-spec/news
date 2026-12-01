@@ -68,6 +68,24 @@ test('cache guarda a hora e no máximo MAX_ITENS', () => {
   assert.equal(c.itens[0].id, 0);
 });
 
+test('semear grava as fontes padrão só na primeira vez', () => {
+  const s = criarStore(memoria());
+  assert.equal(s.semear([A, B]), true);
+  assert.deepEqual(s.fontes().map((f) => f.feedUrl), [A.feedUrl, B.feedUrl]);
+  assert.ok(s.fontes()[0].id && s.fontes()[0].id !== s.fontes()[1].id);
+  assert.equal(s.semear([A, B]), false);
+  for (const f of s.fontes()) s.removerFonte(f.id);
+  assert.equal(s.semear([A, B]), false);
+  assert.deepEqual(s.fontes(), []);
+});
+
+test('lembra o tema', () => {
+  const s = criarStore(memoria());
+  assert.equal(s.tema(), '');
+  s.salvarTema('github');
+  assert.equal(s.tema(), 'github');
+});
+
 test('lembra a seção', () => {
   const s = criarStore(memoria());
   s.salvarSecao('economia');
