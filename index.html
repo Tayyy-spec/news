@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1117">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Notícias">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="referrer" content="no-referrer">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<title>Notícias</title>
+<link rel="stylesheet" href="css/style.css?v=1">
+</head>
+<body>
+<header class="topo">
+  <h1 id="titulo">Notícias</h1>
+  <button class="btn" id="atualizar" type="button">Atualizar</button>
+</header>
+
+<div id="aviso" class="aviso" role="status" hidden>
+  <span id="aviso-texto"></span>
+  <button class="btn" id="aviso-acao" type="button" hidden></button>
+</div>
+
+<main>
+  <section id="tela-noticias">
+    <nav id="secoes" class="chips" aria-label="Seções"></nav>
+    <ul id="lista-noticias" class="lista"></ul>
+  </section>
+
+  <section id="tela-leituras" hidden>
+    <nav id="filtro" class="chips" aria-label="Filtrar por fonte"></nav>
+    <ul id="lista-leituras" class="lista"></ul>
+  </section>
+
+  <section id="tela-fontes" hidden>
+    <form id="form-fonte" class="form-fonte">
+      <label for="campo-fonte">Endereço do Substack ou site</label>
+      <div class="linha">
+        <input id="campo-fonte" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="exemplo.substack.com" required>
+        <button class="btn primario" id="botao-fonte" type="submit">Adicionar</button>
+      </div>
+      <p id="msg-fonte" class="msg" role="status"></p>
+    </form>
+    <ul id="lista-fontes" class="lista"></ul>
+    <div class="linha acoes">
+      <button class="btn" id="exportar" type="button">Exportar fontes</button>
+      <button class="btn" id="importar" type="button">Importar fontes</button>
+      <input type="file" id="arquivo-importar" accept="application/json,.json" hidden>
+    </div>
+  </section>
+</main>
+
+<nav class="abas" aria-label="Principal">
+  <button type="button" data-aba="noticias">Notícias</button>
+  <button type="button" data-aba="leituras">Leituras</button>
+  <button type="button" data-aba="fontes">Fontes</button>
+</nav>
+
+<script type="module" src="js/app.js?v=1"></script>
+</body>
+</html>
