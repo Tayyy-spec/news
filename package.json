@@ -1,0 +1,10 @@
+{
+  "name": "noticias",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"tests/*.test.js\"",
+    "noticias": "node scripts/buscar-noticias.js",
+    "icones": "node scripts/gerar-icones.js"
+  }
+}
