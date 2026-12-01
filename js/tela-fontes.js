@@ -27,7 +27,7 @@ export function criarTelaFontes({ store }) {
         el('li', { class: 'fonte' },
           el('span', { class: 'fonte-texto' },
             el('span', { class: 'fonte-nome', text: f.titulo }),
-            el('span', { class: 'fonte-url', text: f.siteUrl || f.feedUrl })),
+            el('span', { class: 'fonte-url', text: [f.categoria, f.siteUrl || f.feedUrl].filter(Boolean).join(' · ') })),
           el('button', {
             type: 'button',
             class: 'btn perigo',

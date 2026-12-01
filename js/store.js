@@ -57,11 +57,29 @@ export function criarStore(storage) {
     return Array.isArray(lista) ? lista : [];
   }
 
-  // Grava as fontes padrão só na primeira vez que o app abre neste aparelho.
-  // Depois disso a lista é da usuária: se ela apagar tudo, continua vazia.
+  // Acrescenta as fontes padrão que este aparelho ainda não recebeu e devolve quantas entraram.
+  // Cada fonte padrão é oferecida uma única vez: se a usuária remover, ela não volta.
+  // Fontes que já estavam na lista só ganham a categoria, se ainda não tiverem.
   function semear(padrao) {
-    if (storage.getItem(P + 'fontes') !== null) return false;
-    return gravar('fontes', padrao.map((f) => ({ id: novoId(), titulo: f.titulo, siteUrl: f.siteUrl, feedUrl: f.feedUrl })));
+    const guardados = ler('padroes', []);
+    const vistos = new Set(Array.isArray(guardados) ? guardados : []);
+    const novos = padrao.filter((f) => !vistos.has(f.feedUrl));
+    if (!novos.length) return 0;
+    const lista = fontes();
+    let adicionadas = 0;
+    for (const f of novos) {
+      const igual = lista.find((x) => x.feedUrl === f.feedUrl || (f.siteUrl && x.siteUrl === f.siteUrl));
+      if (igual) {
+        if (!igual.categoria && f.categoria) igual.categoria = f.categoria;
+      } else {
+        lista.push({ id: novoId(), titulo: f.titulo, siteUrl: f.siteUrl, feedUrl: f.feedUrl, categoria: f.categoria || '' });
+        adicionadas++;
+      }
+      vistos.add(f.feedUrl);
+    }
+    if (!gravar('fontes', lista)) return 0;
+    gravar('padroes', [...vistos]);
+    return adicionadas;
   }
 
   function tema() {
@@ -73,10 +91,11 @@ export function criarStore(storage) {
     gravar('tema', t);
   }
 
-  function adicionarFonte({ titulo, siteUrl, feedUrl }) {
+  function adicionarFonte({ titulo, siteUrl, feedUrl, categoria }) {
     const lista = fontes();
     if (lista.some((f) => f.feedUrl === feedUrl || (siteUrl && f.siteUrl === siteUrl))) return null;
     const fonte = { id: novoId(), titulo, siteUrl, feedUrl };
+    if (typeof categoria === 'string' && categoria) fonte.categoria = categoria;
     lista.push(fonte);
     if (!gravar('fontes', lista)) throw new Error('Sem espaço para salvar');
     return fonte;
@@ -127,6 +146,7 @@ export function criarStore(storage) {
         titulo: typeof f.titulo === 'string' && f.titulo ? f.titulo : f.feedUrl,
         siteUrl: ehHttp(f.siteUrl) ? f.siteUrl : '',
         feedUrl: f.feedUrl,
+        categoria: f.categoria,
       });
       if (nova) adicionadas++;
     }

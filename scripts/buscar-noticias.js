@@ -1,14 +1,17 @@
 // Roda no GitHub Actions (e localmente com `npm run noticias`).
-// Busca os feeds dos jornais de cada seção e grava dados/noticias.json.
+// Grava dados/noticias.json (manchetes dos jornais, por seção)
+// e dados/leituras.json (textos das fontes de leitura padrão, por feed).
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { SECOES } from '../js/secoes.js';
+import { FONTES_PADRAO } from '../js/fontes-padrao.js';
 import { lerFeed } from '../js/feed.js';
 
 const PASTA = new URL('../dados/', import.meta.url);
-const SAIDA = new URL('noticias.json', PASTA);
-const MAX = 40; // itens por seção
+const MAX = 40; // manchetes por seção
 const POR_FEED = 15; // para um veículo que publica muito não tomar a seção inteira
+const POR_FONTE = 15; // textos guardados de cada fonte de leitura
+const EM_PARALELO = 6;
 
 // Mais novo primeiro; datas são ISO, então comparar como texto funciona. Sem data vai para o fim.
 const porData = (itens) => [...itens].sort((a, b) => (b.data || '').localeCompare(a.data || ''));
@@ -54,33 +57,66 @@ export async function montar(secoes, buscarFn, antes) {
   return { saida, falhas, sucessos };
 }
 
+// Uma entrada por feed: { [feedUrl]: itens }. Fonte que falha mantém os itens anteriores.
+export async function montarLeituras(fontes, buscarFn, antes) {
+  const saida = {};
+  const falhas = [];
+  let sucessos = 0;
+  const fila = [...fontes];
+  async function trabalhar() {
+    for (let f = fila.shift(); f; f = fila.shift()) {
+      try {
+        const itens = lerFeed(await buscarFn(f.feedUrl), f.titulo);
+        if (!itens.length) throw new Error('feed vazio');
+        saida[f.feedUrl] = porData(itens).slice(0, POR_FONTE);
+        sucessos++;
+      } catch (e) {
+        falhas.push(f.titulo + ': ' + e.message);
+        if (antes[f.feedUrl]) saida[f.feedUrl] = antes[f.feedUrl];
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: EM_PARALELO }, trabalhar));
+  return { saida, falhas, sucessos };
+}
+
 async function buscar(url) {
   const r = await fetch(url, {
     headers: { 'user-agent': 'Mozilla/5.0 (leitor de feeds pessoal)' },
-    signal: AbortSignal.timeout(20000),
+    signal: AbortSignal.timeout(25000),
   });
   if (!r.ok) throw new Error('HTTP ' + r.status);
   return decodificarBytes(new Uint8Array(await r.arrayBuffer()));
 }
 
-async function anterior() {
+async function anterior(arquivo, campo) {
   try {
-    return JSON.parse(await readFile(SAIDA, 'utf8')).secoes || {};
+    return JSON.parse(await readFile(new URL(arquivo, PASTA), 'utf8'))[campo] || {};
   } catch {
     return {};
   }
 }
 
-async function principal() {
-  const { saida, falhas, sucessos } = await montar(SECOES, buscar, await anterior());
-  for (const f of falhas) console.error('Falhou ' + f);
-  if (!sucessos) {
-    console.error('Nenhum feed pôde ser buscado; nada foi gravado.');
-    process.exit(1);
+async function gravar(arquivo, campo, resultado, total) {
+  for (const f of resultado.falhas) console.error('Falhou ' + f);
+  if (!resultado.sucessos) {
+    console.error(arquivo + ': nenhum feed pôde ser buscado; arquivo não foi alterado.');
+    return false;
   }
+  await writeFile(new URL(arquivo, PASTA), JSON.stringify({ geradoEm: new Date().toISOString(), [campo]: resultado.saida }));
+  console.log(arquivo + ': ' + resultado.sucessos + ' de ' + total + ' feeds, ' + Object.values(resultado.saida).reduce((n, l) => n + l.length, 0) + ' itens');
+  return true;
+}
+
+async function principal() {
   await mkdir(PASTA, { recursive: true });
-  await writeFile(SAIDA, JSON.stringify({ geradoEm: new Date().toISOString(), secoes: saida }));
-  console.log('Gravado: ' + Object.keys(saida).map((id) => id + '=' + saida[id].length).join(' '));
+  const totalDeFeeds = SECOES.reduce((n, s) => n + s.feeds.length, 0);
+  const noticias = await montar(SECOES, buscar, await anterior('noticias.json', 'secoes'));
+  const leituras = await montarLeituras(FONTES_PADRAO, buscar, await anterior('leituras.json', 'feeds'));
+  const ok1 = await gravar('noticias.json', 'secoes', noticias, totalDeFeeds);
+  const ok2 = await gravar('leituras.json', 'feeds', leituras, FONTES_PADRAO.length);
+  // Só falha a rotina se nada pôde ser buscado: aí não há o que publicar.
+  if (!ok1 && !ok2) process.exit(1);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

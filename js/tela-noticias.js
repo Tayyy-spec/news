@@ -1,21 +1,9 @@
 import { SECOES } from './secoes.js';
 import { URL_NOTICIAS, VALIDADE_MS, TEMPO_LIMITE_MS } from './config.js';
 import { chaveSecao } from './store.js';
-import { urlSegura } from './texto.js';
+import { limparItens } from './itens.js';
 import { chips, vazio } from './dom.js';
 import { cartao } from './cartao.js';
-
-const valido = (i) => i && typeof i.titulo === 'string' && i.titulo && urlSegura(i.link);
-const texto = (v) => (typeof v === 'string' ? v : '');
-// Só passa adiante os campos esperados, com endereços conferidos.
-const limpo = (i) => ({
-  titulo: i.titulo,
-  link: urlSegura(i.link),
-  data: texto(i.data),
-  fonte: texto(i.fonte),
-  trecho: texto(i.trecho),
-  imagem: urlSegura(i.imagem),
-});
 
 export function criarTelaNoticias({ store, aviso, limparAviso }) {
   const nav = document.getElementById('secoes');
@@ -48,7 +36,7 @@ export function criarTelaNoticias({ store, aviso, limparAviso }) {
         const dados = await r.json();
         const secoes = (dados && dados.secoes) || {};
         for (const s of SECOES) {
-          if (Array.isArray(secoes[s.id])) store.salvarCache(chaveSecao(s.id), secoes[s.id].filter(valido).map(limpo));
+          if (Array.isArray(secoes[s.id])) store.salvarCache(chaveSecao(s.id), limparItens(secoes[s.id]));
         }
         limparAviso();
       } catch {

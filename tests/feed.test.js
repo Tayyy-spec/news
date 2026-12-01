@@ -92,6 +92,30 @@ test('aceita RDF com dc:date e recusa o que não é feed', () => {
   assert.throws(() => lerFeed(''), /não é um feed/);
 });
 
+test('Atom: entry, link por href, summary e published', () => {
+  const atom = `<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"><title>The Conversation</title>
+    <entry><id>tag:x,2026:1</id><published>2026-11-30T13:41:27Z</published><updated>2026-12-01T00:00:00Z</updated>
+    <link rel="self" href="https://theconversation.com/feed"/>
+    <link rel="alternate" type="text/html" href="https://theconversation.com/biomarcadores-1?a=1&amp;b=2"/>
+    <title>Biomarcadores: como são usados</title>
+    <summary type="html">&lt;figure&gt;&lt;img src="https://images.theconversation.com/f.jpg"/&gt;&lt;/figure&gt;&lt;p&gt;Biólogo explica.&lt;/p&gt;</summary></entry></feed>`;
+  assert.deepEqual(lerFeed(atom, 'The Conversation Brasil'), [{
+    titulo: 'Biomarcadores: como são usados',
+    link: 'https://theconversation.com/biomarcadores-1?a=1&b=2',
+    data: '2026-11-30T13:41:27.000Z',
+    fonte: 'The Conversation Brasil',
+    trecho: 'Biólogo explica.',
+    imagem: 'https://images.theconversation.com/f.jpg',
+  }]);
+});
+
+test('resumo de WordPress: tira o "[…]" e o "O post … apareceu primeiro em …"', () => {
+  const xml = rss(`<item><title>Edição 320</title><link>https://rascunho.com.br/e</link>
+    <description><![CDATA[<p>Um começo de texto que segue [&#8230;]</p>
+<p>O post <a href="x">Edição 320</a> apareceu primeiro em <a href="y">Rascunho</a>.</p>]]></description></item>`);
+  assert.equal(lerFeed(xml)[0].trecho, 'Um começo de texto que segue…');
+});
+
 test('SECOES: nove seções, cada uma com feeds https nomeados', () => {
   assert.deepEqual(SECOES.map((s) => s.id), ['principais', 'brasil', 'mundo', 'economia', 'tecnologia', 'ciencia', 'saude', 'cultura', 'esportes']);
   for (const s of SECOES) {

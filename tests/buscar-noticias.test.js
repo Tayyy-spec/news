@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { montar, decodificarBytes } from '../scripts/buscar-noticias.js';
+import { montar, montarLeituras, decodificarBytes } from '../scripts/buscar-noticias.js';
 
 // n itens, do mais novo (hora 23) ao mais antigo, com links próprios de cada `nome`.
 const rss = (nome, n, dia = '01') =>
@@ -60,6 +60,39 @@ test('tudo falhando: nenhum sucesso e nada na saída', async () => {
   const { saida, sucessos } = await montar(SECOES, async () => { throw new Error('sem rede'); }, {});
   assert.deepEqual(saida, {});
   assert.equal(sucessos, 0);
+});
+
+test('montarLeituras: uma entrada por feed, com o nome da fonte e no máximo 15 itens', async () => {
+  const fontes = [
+    { titulo: 'Blog A', feedUrl: 'a' },
+    { titulo: 'Blog B', feedUrl: 'b' },
+  ];
+  const { saida, falhas, sucessos } = await montarLeituras(fontes, async (url) => rss(url, 20), {});
+  assert.deepEqual(falhas, []);
+  assert.equal(sucessos, 2);
+  assert.deepEqual(Object.keys(saida).sort(), ['a', 'b']);
+  assert.equal(saida.a.length, 15);
+  assert.equal(saida.a[0].fonte, 'Blog A');
+  assert.ok(saida.a[0].data >= saida.a[14].data);
+});
+
+test('montarLeituras: fonte que falha mantém os itens anteriores; sem anterior fica de fora', async () => {
+  const fontes = [
+    { titulo: 'Blog A', feedUrl: 'a' },
+    { titulo: 'Blog B', feedUrl: 'b' },
+    { titulo: 'Blog C', feedUrl: 'c' },
+  ];
+  const antes = { b: [{ titulo: 'Velho', link: 'https://b.com/v', data: '', fonte: 'Blog B', trecho: '', imagem: '' }] };
+  const buscar = async (url) => {
+    if (url !== 'a') throw new Error('HTTP 500');
+    return rss(url, 2);
+  };
+  const { saida, falhas, sucessos } = await montarLeituras(fontes, buscar, antes);
+  assert.equal(sucessos, 1);
+  assert.equal(saida.a.length, 2);
+  assert.deepEqual(saida.b, antes.b);
+  assert.equal('c' in saida, false);
+  assert.deepEqual(falhas.sort(), ['Blog B: HTTP 500', 'Blog C: HTTP 500']);
 });
 
 test('decodificarBytes respeita a codificação declarada no XML', () => {

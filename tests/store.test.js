@@ -68,15 +68,27 @@ test('cache guarda a hora e no máximo MAX_ITENS', () => {
   assert.equal(c.itens[0].id, 0);
 });
 
-test('semear grava as fontes padrão só na primeira vez', () => {
+test('semear acrescenta as fontes padrão uma única vez', () => {
   const s = criarStore(memoria());
-  assert.equal(s.semear([A, B]), true);
+  assert.equal(s.semear([{ ...A, categoria: 'Literatura' }, B]), 2);
   assert.deepEqual(s.fontes().map((f) => f.feedUrl), [A.feedUrl, B.feedUrl]);
+  assert.deepEqual(s.fontes().map((f) => f.categoria), ['Literatura', '']);
   assert.ok(s.fontes()[0].id && s.fontes()[0].id !== s.fontes()[1].id);
-  assert.equal(s.semear([A, B]), false);
+  assert.equal(s.semear([A, B]), 0);
   for (const f of s.fontes()) s.removerFonte(f.id);
-  assert.equal(s.semear([A, B]), false);
+  assert.equal(s.semear([A, B]), 0); // removidas não voltam
   assert.deepEqual(s.fontes(), []);
+});
+
+test('semear: fonte padrão nova chega a quem já usa o app, sem duplicar nem mexer nas demais', () => {
+  const s = criarStore(memoria());
+  s.adicionarFonte(A); // cadastrada antes de existir a lista de padrões
+  s.adicionarFonte({ titulo: 'Minha', siteUrl: 'https://m.com/', feedUrl: 'https://m.com/feed' });
+  assert.equal(s.semear([{ ...A, categoria: 'Humanas' }, { ...B, categoria: 'Literatura' }]), 1);
+  assert.deepEqual(s.fontes().map((f) => [f.titulo, f.categoria]), [['Blog A', 'Humanas'], ['Minha', undefined], ['Blog B', 'Literatura']]);
+  const C = { titulo: 'Blog C', siteUrl: 'https://c.com/', feedUrl: 'https://c.com/feed', categoria: 'Humanas' };
+  assert.equal(s.semear([A, B, C]), 1); // numa versão seguinte entra só a que é nova
+  assert.equal(s.fontes().length, 4);
 });
 
 test('lembra o tema', () => {
