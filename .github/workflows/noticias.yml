@@ -1,0 +1,46 @@
+name: Buscar notícias
+
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: noticias
+  cancel-in-progress: true
+
+jobs:
+  buscar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Recuperar manchetes anteriores
+        run: |
+          mkdir -p dados
+          if git fetch --depth=1 origin dados 2>/dev/null; then
+            git show FETCH_HEAD:noticias.json > dados/noticias.json || rm -f dados/noticias.json
+          fi
+
+      - name: Buscar manchetes
+        run: node scripts/buscar-noticias.js
+
+      - name: Publicar na branch dados
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd dados
+          git init -q -b dados
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add noticias.json
+          git commit -q -m "Manchetes $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q -f "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git" dados
