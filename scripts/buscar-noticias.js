@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { SECOES } from '../js/secoes.js';
 import { FONTES_PADRAO } from '../js/fontes-padrao.js';
 import { lerFeed } from '../js/feed.js';
+import { buscarFeed } from '../js/rss2json.js';
 
 const PASTA = new URL('../dados/', import.meta.url);
 const MAX = 40; // manchetes por seção
@@ -57,10 +58,14 @@ export async function montar(secoes, buscarFn, antes) {
   return { saida, falhas, sucessos };
 }
 
-// Uma entrada por feed: { [feedUrl]: itens }. Fonte que falha mantém os itens anteriores.
-export async function montarLeituras(fontes, buscarFn, antes) {
+// Uma entrada por feed: { [feedUrl]: itens }.
+// Alguns sites (Substack, por exemplo) recusam os servidores do GitHub. Para esses, tenta
+// `reservaFn(feedUrl)`, que busca por outro caminho e devolve os itens já prontos, uma fonte
+// por vez. Fonte que falha nos dois mantém os itens anteriores.
+export async function montarLeituras(fontes, buscarFn, antes, reservaFn) {
   const saida = {};
   const falhas = [];
+  const pendentes = [];
   let sucessos = 0;
   const fila = [...fontes];
   async function trabalhar() {
@@ -71,12 +76,23 @@ export async function montarLeituras(fontes, buscarFn, antes) {
         saida[f.feedUrl] = porData(itens).slice(0, POR_FONTE);
         sucessos++;
       } catch (e) {
-        falhas.push(f.titulo + ': ' + e.message);
-        if (antes[f.feedUrl]) saida[f.feedUrl] = antes[f.feedUrl];
+        pendentes.push({ f, erro: e.message });
       }
     }
   }
   await Promise.all(Array.from({ length: EM_PARALELO }, trabalhar));
+  for (const { f, erro } of pendentes) {
+    try {
+      if (!reservaFn) throw new Error('sem reserva');
+      const itens = (await reservaFn(f.feedUrl)).map((i) => ({ ...i, fonte: f.titulo }));
+      if (!itens.length) throw new Error('feed vazio');
+      saida[f.feedUrl] = porData(itens).slice(0, POR_FONTE);
+      sucessos++;
+    } catch (e) {
+      falhas.push(f.titulo + ': ' + erro + (reservaFn ? ' / reserva: ' + e.message : ''));
+      if (antes[f.feedUrl]) saida[f.feedUrl] = antes[f.feedUrl];
+    }
+  }
   return { saida, falhas, sucessos };
 }
 
@@ -87,6 +103,14 @@ async function buscar(url) {
   });
   if (!r.ok) throw new Error('HTTP ' + r.status);
   return decodificarBytes(new Uint8Array(await r.arrayBuffer()));
+}
+
+// Caminho reserva: o mesmo serviço que o app usa para as fontes da usuária.
+// Uma pausa entre os pedidos, porque ele bloqueia quem pede muitos feeds seguidos.
+async function reserva(feedUrl) {
+  await new Promise((ok) => setTimeout(ok, 1500));
+  const feed = await buscarFeed(feedUrl);
+  return feed.itens.map(({ titulo, link, data, fonte, trecho, imagem }) => ({ titulo, link, data, fonte, trecho, imagem }));
 }
 
 async function anterior(arquivo, campo) {
@@ -112,7 +136,7 @@ async function principal() {
   await mkdir(PASTA, { recursive: true });
   const totalDeFeeds = SECOES.reduce((n, s) => n + s.feeds.length, 0);
   const noticias = await montar(SECOES, buscar, await anterior('noticias.json', 'secoes'));
-  const leituras = await montarLeituras(FONTES_PADRAO, buscar, await anterior('leituras.json', 'feeds'));
+  const leituras = await montarLeituras(FONTES_PADRAO, buscar, await anterior('leituras.json', 'feeds'), reserva);
   const ok1 = await gravar('noticias.json', 'secoes', noticias, totalDeFeeds);
   const ok2 = await gravar('leituras.json', 'feeds', leituras, FONTES_PADRAO.length);
   // Só falha a rotina se nada pôde ser buscado: aí não há o que publicar.

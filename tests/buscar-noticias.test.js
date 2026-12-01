@@ -95,6 +95,31 @@ test('montarLeituras: fonte que falha mantém os itens anteriores; sem anterior 
   assert.deepEqual(falhas.sort(), ['Blog B: HTTP 500', 'Blog C: HTTP 500']);
 });
 
+test('montarLeituras: fonte recusada usa o caminho reserva, com o nome da fonte', async () => {
+  const fontes = [
+    { titulo: 'Blog A', feedUrl: 'a' },
+    { titulo: 'Blog B', feedUrl: 'b' },
+    { titulo: 'Blog C', feedUrl: 'c' },
+  ];
+  const buscar = async (url) => {
+    if (url !== 'a') throw new Error('HTTP 403');
+    return rss(url, 2);
+  };
+  const pedidos = [];
+  const reserva = async (url) => {
+    pedidos.push(url);
+    if (url === 'c') throw new Error('ocupado');
+    return [{ titulo: 'Da reserva', link: 'https://b.com/1', data: '2026-12-01T00:00:00.000Z', fonte: 'Outro nome', trecho: '', imagem: '' }];
+  };
+  const { saida, falhas, sucessos } = await montarLeituras(fontes, buscar, {}, reserva);
+  assert.deepEqual(pedidos.sort(), ['b', 'c']);
+  assert.equal(sucessos, 2);
+  assert.equal(saida.b[0].titulo, 'Da reserva');
+  assert.equal(saida.b[0].fonte, 'Blog B');
+  assert.equal('c' in saida, false);
+  assert.deepEqual(falhas, ['Blog C: HTTP 403 / reserva: ocupado']);
+});
+
 test('decodificarBytes respeita a codificação declarada no XML', () => {
   const latin1 = Buffer.from('<?xml version="1.0" encoding="ISO-8859-1"?><t>Opini\xe3o</t>', 'latin1');
   assert.match(decodificarBytes(new Uint8Array(latin1)), /Opinião/);
