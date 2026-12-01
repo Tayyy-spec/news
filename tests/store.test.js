@@ -91,6 +91,16 @@ test('semear: fonte padrão nova chega a quem já usa o app, sem duplicar nem me
   assert.equal(s.fontes().length, 4);
 });
 
+test('semear retira fontes que deixaram de ser padrão, com o cache delas', () => {
+  const s = criarStore(memoria());
+  s.semear([A, B]);
+  s.salvarCache(chaveFeed(B.feedUrl), [{ id: 1 }]);
+  assert.equal(s.semear([A], [B.feedUrl]), 0);
+  assert.deepEqual(s.fontes().map((f) => f.feedUrl), [A.feedUrl]);
+  assert.equal(s.cache(chaveFeed(B.feedUrl)), null);
+  assert.equal(s.semear([A], [B.feedUrl]), 0);
+});
+
 test('lembra o tema', () => {
   const s = criarStore(memoria());
   assert.equal(s.tema(), '');

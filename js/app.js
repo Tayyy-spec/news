@@ -1,5 +1,5 @@
 import { criarStore } from './store.js';
-import { FONTES_PADRAO } from './fontes-padrao.js';
+import { FONTES_PADRAO, FONTES_RETIRADAS } from './fontes-padrao.js';
 import { criarTelaNoticias } from './tela-noticias.js';
 import { criarTelaLeituras } from './tela-leituras.js';
 import { criarTelaFontes } from './tela-fontes.js';
@@ -10,7 +10,7 @@ const TITULOS = { noticias: 'Notícias', leituras: 'Leituras', fontes: 'Fontes' 
 const TEMAS = { claro: '#f6f7f9', escuro: '#17181c', github: '#0a0c10' };
 
 const store = criarStore(localStorage);
-store.semear(FONTES_PADRAO);
+store.semear(FONTES_PADRAO, FONTES_RETIRADAS);
 const caixaAviso = document.getElementById('aviso');
 const textoAviso = document.getElementById('aviso-texto');
 const acaoAviso = document.getElementById('aviso-acao');

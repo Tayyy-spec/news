@@ -7,6 +7,10 @@ const HUM = 'Humanas';
 
 const substack = (nome) => ({ siteUrl: 'https://' + nome + '.substack.com/', feedUrl: 'https://' + nome + '.substack.com/feed' });
 
+// Já foram padrão, mas os sites recusam tanto a rotina do GitHub quanto o rss2json,
+// então só geravam aviso de erro. O app as retira de quem as recebeu.
+export const FONTES_RETIRADAS = ['https://www.cafehistoria.com.br/feed/', 'https://diplomatique.org.br/feed/'];
+
 export const CATEGORIAS = [LIT, CIE, HUM];
 
 export const FONTES_PADRAO = [
@@ -36,12 +40,10 @@ export const FONTES_PADRAO = [
   { titulo: 'Opinião Socialista', categoria: HUM, siteUrl: 'https://opiniaosocialista.com.br/', feedUrl: 'https://opiniaosocialista.com.br/feed' },
   { titulo: 'Pesquisa Fapesp · Humanidades', categoria: HUM, siteUrl: 'https://revistapesquisa.fapesp.br/category/humanidades/', feedUrl: 'https://revistapesquisa.fapesp.br/category/humanidades/feed/' },
   { titulo: 'Jornal da USP · Ciências Humanas', categoria: HUM, siteUrl: 'https://jornal.usp.br/editorias/ciencias/ciencias-humanas/', feedUrl: 'https://jornal.usp.br/editorias/ciencias/ciencias-humanas/feed/' },
-  { titulo: 'Café História', categoria: HUM, siteUrl: 'https://www.cafehistoria.com.br/', feedUrl: 'https://www.cafehistoria.com.br/feed/' },
   { titulo: 'Estado da Arte', categoria: HUM, siteUrl: 'https://estadodaarte.estadao.com.br/', feedUrl: 'https://estadodaarte.estadao.com.br/feed/' },
   { titulo: 'Revista Rosa', categoria: HUM, siteUrl: 'https://revistarosa.com/', feedUrl: 'https://revistarosa.com/feed' },
   { titulo: 'Colunas Tortas', categoria: HUM, siteUrl: 'https://www.colunastortas.com.br/', feedUrl: 'https://www.colunastortas.com.br/feed/' },
   { titulo: 'Razão Inadequada', categoria: HUM, siteUrl: 'https://razaoinadequada.com/', feedUrl: 'https://razaoinadequada.com/feed/' },
   { titulo: 'Newsletter da Crítica', categoria: HUM, ...substack('criticanarede') },
-  { titulo: 'Le Monde Diplomatique Brasil', categoria: HUM, siteUrl: 'https://diplomatique.org.br/', feedUrl: 'https://diplomatique.org.br/feed/' },
   { titulo: 'Blog da Boitempo', categoria: HUM, siteUrl: 'https://blogdaboitempo.com.br/', feedUrl: 'https://blogdaboitempo.com.br/feed/' },
 ];

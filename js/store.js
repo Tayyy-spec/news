@@ -60,12 +60,15 @@ export function criarStore(storage) {
   // Acrescenta as fontes padrão que este aparelho ainda não recebeu e devolve quantas entraram.
   // Cada fonte padrão é oferecida uma única vez: se a usuária remover, ela não volta.
   // Fontes que já estavam na lista só ganham a categoria, se ainda não tiverem.
-  function semear(padrao) {
+  // `retiradas`: feeds que deixaram de ser padrão por não funcionarem; saem da lista.
+  function semear(padrao, retiradas = []) {
     const guardados = ler('padroes', []);
     const vistos = new Set(Array.isArray(guardados) ? guardados : []);
     const novos = padrao.filter((f) => !vistos.has(f.feedUrl));
-    if (!novos.length) return 0;
-    const lista = fontes();
+    const atuais = fontes();
+    const lista = atuais.filter((f) => !retiradas.includes(f.feedUrl));
+    if (!novos.length && lista.length === atuais.length) return 0;
+    for (const url of retiradas) storage.removeItem(P + 'cache.' + chaveFeed(url));
     let adicionadas = 0;
     for (const f of novos) {
       const igual = lista.find((x) => x.feedUrl === f.feedUrl || (f.siteUrl && x.siteUrl === f.siteUrl));
