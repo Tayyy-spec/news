@@ -4,7 +4,7 @@ const LOCAL = typeof location !== 'undefined' && /^(localhost|127\.0\.0\.1)$/.te
 
 export const URL_NOTICIAS = LOCAL
   ? 'dados/noticias.json'
-  : 'https://raw.githubusercontent.com/Tayyy-spec/noticias/dados/noticias.json';
+  : 'https://raw.githubusercontent.com/Tayyy-spec/news/dados/noticias.json';
 
 export const URL_RSS2JSON = 'https://api.rss2json.com/v1/api.json?rss_url=';
 export const VALIDADE_MS = 15 * 60 * 1000;
